@@ -449,10 +449,12 @@ function memView(app){
       txt ? h('pre', { style:'white-space:pre-wrap;user-select:text;background:var(--chip);border-radius:10px;padding:10px;margin-top:10px', text: txt }) : null,
       txt ? h('div', { class:'acts' }, h('button', { class:'btn sec', text:'نسخ', onclick: async () => { try{ await navigator.clipboard.writeText(txt); } catch(e){} } })) : null));
   }
-  const inp = h('input', { class:'in', placeholder:'اسم جديد أو عدة أسماء بفاصلة' });
-  const err = h('div', { class:'err' });
-  app.append(h('div', { class:'card' }, h('h2', { text:'إضافة' }), inp, err,
-    h('div', { class:'acts' }, h('button', { class:'btn', text:'إضافة', onclick: async () => { await addNames(inp.value, err); inp.value = ''; } }))));
+  if(S.owner){
+    const inp = h('input', { class:'in', placeholder:'اسم جديد أو عدة أسماء بفاصلة' });
+    const err = h('div', { class:'err' });
+    app.append(h('div', { class:'card' }, h('h2', { text:'إضافة' }), inp, err,
+      h('div', { class:'acts' }, h('button', { class:'btn', text:'إضافة', onclick: async () => { await addNames(inp.value, err); inp.value = ''; } }))));
+  }
   const act = S.members.filter(m => m.active !== false).sort(byRank), hid = S.members.filter(m => m.active === false);
   app.append(h('div', { class:'card' }, h('h2', { text:'الأعضاء' }),
     act.map(m => {
@@ -461,9 +463,9 @@ function memView(app){
           S.owner ? h('button', { class:'btn sm sec', text:'الحساب', onclick: () => openAccount(m.id) }) : null, ' ',
           S.owner ? h('button', { class:'btn sm sec', text:'رقم جديد', onclick: () => genPins([m.id]) }) : null, ' ',
           S.owner && m.dev ? h('button', { class:'btn sm sec', text:'فكّ الربط', onclick: () => store.doc('members/' + m.id).update({ dev: '' }) }) : null, ' ',
-          h('button', { class:'btn sm sec', text:'إخفاء (خروج)', onclick: () => store.doc('members/' + m.id).update({ active:false }) }))); }),
-    h('p', { class:'mute', text:'الإخفاء يُبقي سجله محفوظًا ويزيله من قوائم الاختيار، وتبقى حساباته قائمة لصاحبه' })));
-  if(hid.length) app.append(h('div', { class:'card' }, h('h2', { text:'المخفيون' }),
+          S.owner ? h('button', { class:'btn sm sec', text:'إخفاء (خروج)', onclick: () => store.doc('members/' + m.id).update({ active:false }) }) : null)); }),
+    S.owner ? h('p', { class:'mute', text:'الإخفاء يُبقي سجله محفوظًا ويزيله من قوائم الاختيار، وتبقى حساباته قائمة لصاحبه' }) : null));
+  if(S.owner && hid.length) app.append(h('div', { class:'card' }, h('h2', { text:'المخفيون' }),
     hid.map(m => h('div', { class:'row' }, h('span', { text:m.name }),
       h('button', { class:'btn sm sec', text:'إعادة', onclick: () => store.doc('members/' + m.id).update({ active:true }) })))));
 }
