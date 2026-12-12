@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عزبة المؤنس</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2421;--mute:#6b7570;--line:#e3e0d8;--brand:#1f6f5c;--brand-ink:#fff;--pos:#1a7a4c;--neg:#b3412f;--chip:#eef2ef}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#ecefed;--mute:#9aa49f;--line:#2e3632;--brand:#3aa88c;--brand-ink:#0d1512;--pos:#5fcf9a;--neg:#f08a74;--chip:#27302c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:16px;line-height:1.5;padding-bottom:88px}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;background:var(--bg);z-index:5;padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.top h1{margin:0 0 8px;font-size:20px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;padding:9px 4px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:500}
+.tab[aria-selected=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+main{max-width:640px;margin:0 auto;padding:14px 16px}
+.banner{background:#fff3cd;color:#5c4400;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16px}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.pos{color:var(--pos);font-weight:700}.neg{color:var(--neg);font-weight:700}.zero{color:var(--mute)}
+.btn{border:0;background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700}
+.btn.sec{background:var(--chip);color:var(--ink)}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn.danger{background:var(--neg);color:#fff}
+.fab{position:fixed;bottom:0;inset-inline:0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);z-index:6}
+.fab .btn{flex:1;padding:14px;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.empty{text-align:center;color:var(--mute);padding:26px 8px}
+</style>
+<header class="top">
+  <h1>عزبة المؤنس</h1>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</header>
+<main id="app"></main>
+<div class="fab" id="fab"></div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 12px;font-size:18px}
+label.l{display:block;margin:12px 0 6px;font-weight:500}
+.in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.att{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.att.on{border-color:var(--brand)}
+.att .nm{flex:1;cursor:pointer}
+.att .sub{font-size:13px;color:var(--mute)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:20px;cursor:pointer;line-height:1}
+.step b{min-width:22px;text-align:center}
+.err{color:var(--neg);margin-top:8px;min-height:22px;font-size:14px}
+.prev{background:var(--chip);border-radius:10px;padding:9px 12px;margin-top:12px;font-size:14px}
+.acts{display:flex;gap:10px;margin-top:14px}.acts .btn{flex:1}
+</style>
+<div id="sheetHost"></div>
+
+<script>
+/* ===== إعدادات يضعها مدير التطبيق مرة واحدة ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDypJ-IunH0wPMAyriCUl-q1-MrviqFlrM",
+  authDomain: "qattah-b1fd2.firebaseapp.com",
+  projectId: "qattah-b1fd2",
+  storageBucket: "qattah-b1fd2.firebasestorage.app",
+  messagingSenderId: "884538768736",
+  appId: "1:884538768736:web:1ebea8426801718d243205"
+};   // الصق هنا إعدادات Firebase بين القوسين، انظر التعليمات
+const ADMIN_PIN = '419263';           // رمز المشرف لفكّ ربط الأسماء بالأجهزة، اختر رمزًا من 4 أرقام أو أكثر
+const SEED_NAMES = ['محمد المترك','ياسر الموسى','أبو مسفر','عبد العزيز الحماد','محمد الحماد','تميم الخلف','خالد الطريف','عبد الله الرشودي','عمر الدخيل','أسامة بامشموس','أبو جاسم','محمد السلطان','عبد العزيز العيد','عبد الله الخير الله','فهد منير الدوسري'];
+/* LOGIC-START */
+const toC = v => Math.round(Number(v) * 100);
+function eventCosts(ev, cents){
+  if(cents == null) cents = ev.cents;
+  const sh = Object.assign({}, ev.shares || {});
+  for(let i = 0; i < (ev.walk || 0); i++) sh['~w' + i] = 1;
+  for(let i = 0; i < (ev.group || 0); i++) sh['^g' + i] = 1;
+  const ids = Object.keys(sh).filter(k => sh[k] > 0).sort();
+  const total = ids.reduce((s,k) => s + sh[k], 0);
+  const out = {};
+  if(!total) return out;
+  let used = 0; const rem = [];
+  ids.forEach(k => {
+    const raw = cents * sh[k];
+    const base = Math.floor(raw / total);
+    out[k] = base; used += base; rem.push([k, raw - base * total]);
+  });
+  let left = cents - used;
+  rem.sort((a,b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  for(let i = 0; left > 0; i++, left--) out[rem[i % rem.length][0]]++;
+  let gc = 0;
+  for(const k of Object.keys(out)) if(k[0] === '^'){ gc += out[k]; delete out[k]; }
+  if(gc){
+    const mem = Object.keys(out).filter(k => k[0] !== '~').sort();
+    if(mem.length){
+      const base = Math.floor(gc / mem.length);
+      let r = gc - base * mem.length;
+      mem.forEach(k => { out[k] += base + (r-- > 0 ? 1 : 0); });
+    }
+  }
+  return out;
+}
+const evItems = ev => [{ cents: ev.cents, payer: ev.payer }].concat((ev.extras || []).filter(x => x.cents > 0 && x.payer));
+const evTotal = ev => evItems(ev).reduce((s,x) => s + x.cents, 0);
+function evMemberCosts(ev){
+  const out = {};
+  evItems(ev).forEach(it => { const c = eventCosts(ev, it.cents); for(const k in c) out[k] = (out[k] || 0) + c[k]; });
+  return out;
+}
+function balances(events, payments){
+  const b = {};
+  const add = (k,v) => { b[k] = (b[k] || 0) + v; };
+  events.forEach(ev => {
+    evItems(ev).forEach(it => {
+      const c = eventCosts(ev, it.cents);
+      let walkCost = 0;
+      for(const k in c){ if(k[0] === '~') walkCost += c[k]; else add(k, -c[k]); }
+      add(it.payer, it.cents - walkCost);
+    });
+  });
+  payments.forEach(p => { add(p.from, p.cents); add(p.to, -p.cents); });
+  return b;
+}
+function plan(b){
+  const cr = [], dr = [];
+  for(const k in b){ if(b[k] > 0) cr.push([k, b[k]]); else if(b[k] < 0) dr.push([k, -b[k]]); }
+  cr.sort((x,y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+  dr.sort((x,y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+  const out = []; let i = 0, j = 0;
+  while(i < dr.length && j < cr.length){
+    const m = Math.min(dr[i][1], cr[j][1]);
+    out.push({from: dr[i][0], to: cr[j][0], cents: m});
+    dr[i][1] -= m; cr[j][1] -= m;
+    if(!dr[i][1]) i++;
+    if(!cr[j][1]) j++;
+  }
+  return out;
+}
+/* LOGIC-END */
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for(const k in (props || {})){
+    const v = props[k];
+    if(k === 'class') e.className = v;
+    else if(k === 'text') e.textContent = v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if(k.startsWith('aria-')) e.setAttribute(k, String(v));
+    else if(v === true) e.setAttribute(k, '');
+    else if(v !== false && v != null) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if(c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+const money = c => { const a = Math.abs(c); return (a % 100 === 0 ? String(a / 100) : (a / 100).toFixed(2)) + ' ر.س'; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function niceDate(s){
+  try{ return new Date(s + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', {day:'numeric', month:'long'}); }catch(e){ return s; }
+}
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+/* ---------- state + storage ---------- */
+const S = { uid: null, owner: false, members: [], events: [], payments: [], loaded: {}, tab: 'bal', me: lsGet('me') || '', memory: false, failed: false, showHidden: false };
+let store = null;
+function devToken(){
+  let t = lsGet('dev');
+  if(!t){ t = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x => x.toString(16).padStart(2, '0')).join(''); lsSet('dev', t); }
+  return t;
+}
+const meId = () => { const m = S.devHash ? S.members.find(x => x.dev && x.dev === S.devHash) : null; return m ? m.id : ''; };
+
+function memoryStore(){
+  const data = { members: {}, events: {}, payments: {} };
+  const subs = { members: [], events: [], payments: [] };
+  const fire = n => subs[n].forEach(cb => cb({ docs: Object.keys(data[n]).map(id => ({ id, data: () => data[n][id] })) }));
+  return {
+    collection: n => ({ onSnapshot: cb => { subs[n].push(cb); setTimeout(() => fire(n), 0); } }),
+    doc: path => { const [n, id] = path.split('/'); return {
+      set: async v => { data[n][id] = JSON.parse(JSON.stringify(v)); fire(n); },
+      update: async v => { data[n][id] = Object.assign({}, data[n][id], v); fire(n); },
+      delete: async () => { delete data[n][id]; fire(n); } }; }
+  };
+}
+
+async function firebaseStore(cfg){
+  const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const A = await import(base + 'firebase-app.js'), F = await import(base + 'firebase-firestore.js');
+  const db = F.getFirestore(A.initializeApp(cfg));
+  return {
+    collection: n => ({ onSnapshot: (cb, eb) => F.onSnapshot(F.collection(db, n), snap => cb({ docs: snap.docs.map(d => ({ id: d.id, data: () => d.data() })) }), eb) }),
+    doc: path => { const r = F.doc(db, path); return { set: v => F.setDoc(r, v), update: v => F.updateDoc(r, v), delete: () => F.deleteDoc(r) }; }
+  };
+}
+async function hashPin(pin, id){
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('azba:' + id + ':' + pin));
+  return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function listen(name, key){
+  store.collection(name).onSnapshot(snap => {
+    S[key] = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    S.loaded[name] = true;
+    render();
+  }, () => { S.failed = true; render(); });
+}
+
+async function init(){
+  render();
+  let db = null;
+  if(FIREBASE_CONFIG){ try{ db = await firebaseStore(FIREBASE_CONFIG); }catch(e){ S.failed = true; } }
+  if(!db){ S.memory = true; db = memoryStore(); }
+  store = db;
+  if(ADMIN_PIN && lsGet('adm') === ADMIN_PIN) S.owner = true;
+  try{ S.devHash = await hashPin(devToken(), 'dev'); }catch(e){ S.devHash = ''; }
+  setTimeout(() => { if(!(S.loaded.members && S.loaded.events && S.loaded.payments)){ S.failed = true; render(); } }, 10000);
+  listen('members', 'members'); listen('events', 'events'); listen('payments', 'payments');
+}
+
+/* ---------- derived ---------- */
+const nameOf = id => { const m = S.members.find(x => x.id === id); return m ? m.name : 'غير معروف'; };
+function attendanceScores(){
+  if(S.events.length < 6) return null;
+  const last = S.events.slice().sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.ts||0) - (a.ts||0)).slice(0, 12);
+  const c = {};
+  last.forEach(e => { for(const k in (e.shares || {})) if(e.shares[k] > 0) c[k] = (c[k] || 0) + 1; });
+  return c;
+}
+const byRank = (a,b) => { const c = S.sc; return (c ? (c[b.id] || 0) - (c[a.id] || 0) : 0) || (a.ts||0) - (b.ts||0); };
+function derived(){
+  const b = balances(S.events, S.payments);
+  S.members.forEach(m => { if(!(m.id in b)) b[m.id] = 0; });
+  return { b, p: plan(b) };
+}
+
+/* ---------- main render ---------- */
+function render(){
+  S.sc = attendanceScores();
+  const tabs = $('tabs'); tabs.textContent = '';
+  [['bal','الرصيد'],['log','السجل'],['mem','الأعضاء']].forEach(([k,t]) =>
+    tabs.append(h('button', { class:'tab', role:'tab', 'aria-selected': S.tab === k, text: t, onclick: () => { S.tab = k; render(); } })));
+  const fab = $('fab'); fab.textContent = '';
+  if(S.members.length){
+    fab.append(h('button', { class:'btn', text:'+ عشاء', onclick: () => openDinner() }),
+               h('button', { class:'btn sec', text:'سدّدت', onclick: () => openPay() }));
+  }
+  const app = $('app'); app.textContent = '';
+  if(S.memory) app.append(h('div', { class:'banner', text:'لم يُربط التطبيق بقاعدة البيانات بعد، فما تسجّله هنا لا يُحفظ ولا يراه غيرك؛ اتبع خطوات الإعداد ثم ضع إعدادات Firebase في أعلى الملف' }));
+  if(S.failed && !(S.loaded.members && S.loaded.events && S.loaded.payments))
+    app.append(h('div', { class:'banner', text:'تعذّر تحميل البيانات، تأكد من الاتصال ثم أعد فتح الصفحة' }));
+  if(!S.loaded.members){ app.append(h('div', { class:'empty', text:'جارٍ التحميل' })); return; }
+  if(!S.members.length){ app.append(welcome()); return; }
+  if(S.tab === 'bal') balView(app); else if(S.tab === 'log') logView(app); else memView(app);
+}
+
+function welcome(){
+  const ta = h('textarea', { class:'in', rows:8, placeholder:'أحمد، خالد، يزيد' });
+  ta.value = SEED_NAMES.join('\n');
+  const err = h('div', { class:'err' });
+  return h('div', { class:'card' },
+    h('h2', { text:'ابدأ بأسماء المجموعة' }),
+    h('p', { class:'mute', text:'هذه الأسماء بالترتيب الأولي، عدّلها كما تريد ثم احفظ؛ ويُفضّل أن ينفذ هذه الخطوة شخص واحد فقط' }),
+    ta, err,
+    h('div', { class:'acts' }, h('button', { class:'btn', text:'حفظ الأسماء', onclick: () => addNames(ta.value, err) })));
+}
+async function addNames(text, errEl){
+  const names = text.split(/[,،\n]/).map(s => s.trim()).filter(Boolean);
+  if(!names.length){ errEl.textContent = 'اكتب اسمًا واحدًا على الأقل'; return; }
+  const have = new Set(S.members.map(m => m.name.toLowerCase()));
+  let t = Date.now();
+  for(const n of names){
+    if(have.has(n.toLowerCase())) continue;
+    have.add(n.toLowerCase());
+    await store.doc('members/' + uid()).set({ name: n, active: true, ts: t++ });
+  }
+}
+
+/* ---------- balances tab ---------- */
+function pickMe(){
+  let pick = '', stage = 'list';
+  const root = h('div', { class:'card' });
+  const err = h('div', { class:'err' });
+  const draw = () => {
+    root.textContent = '';
+    const m = S.members.find(x => x.id === pick);
+    if(stage === 'list'){
+      const box = h('div', { class:'chips' });
+      S.members.filter(x => x.active !== false).sort(byRank).forEach(x => box.append(h('button', { type:'button', class:'chip', 'aria-pressed': pick === x.id, text:x.name, onclick: () => { pick = x.id; err.textContent = ''; draw(); } })));
+      root.append(h('h2', { text:'من أنت؟' }),
+        h('p', { class:'mute', text:'اختر اسمك ثم أدخل الرقم السري الذي أعطاك إياه المشرف؛ تدخله مرة واحدة فقط على كل جهاز جديد' }),
+        box, err,
+        h('div', { class:'acts' }, h('button', { class:'btn', text:'التالي', disabled: !pick, onclick: () => { stage = 'pin'; err.textContent = ''; draw(); } })));
+    }else{
+      const pin = h('input', { class:'in', type:'password', inputmode:'numeric', maxlength:'6', placeholder:'الرقم السري', autocomplete:'off' });
+      root.append(h('h2', { text:'تأكيد الاختيار' }),
+        h('div', { class:'banner', text: m && m.dev ? 'الاسم «' + (m ? m.name : '') + '» مربوط بجهاز آخر؛ تابع فقط إن كنت صاحبه وغيّرت جوالك، وسيفقد الجهاز القديم الوصول' : 'أنت تختار «' + (m ? m.name : '') + '»؛ يُربط بهذا الجهاز ولا يمكن التحويل إلى اسم آخر بعدها، فتأكد أنه اسمك أنت' }),
+        pin, err,
+        h('div', { class:'acts' },
+          h('button', { class:'btn', text:'تأكيد، أنا ' + (m ? m.name : ''), onclick: async () => {
+            const cur = S.members.find(x => x.id === pick);
+            if(!cur){ return; }
+            if(!S.devHash){ err.textContent = 'تعذّر تجهيز الجهاز، افتح الرابط في متصفح عادي لا في وضع التخفي'; return; }
+            if(!cur.pin){ err.textContent = 'لم يُنشأ رقمك السري بعد، اطلبه من المشرف'; return; }
+            if(!pin.value || await hashPin(pin.value.trim(), pick) !== cur.pin){ err.textContent = 'الرقم غير صحيح'; return; }
+            await store.doc('members/' + pick).update({ dev: S.devHash });
+          } }),
+          h('button', { class:'btn sec', text:'رجوع', onclick: () => { stage = 'list'; draw(); } })));
+    }
+  };
+  draw();
+  return root;
+}
+const randPin = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
+async function genPins(ids){
+  const out = [];
+  for(const m of S.members.filter(x => x.active !== false)){
+    if(ids ? !ids.includes(m.id) : m.pin) continue;
+    const pin = randPin();
+    await store.doc('members/' + m.id).update({ pin: await hashPin(pin, m.id) });
+    out.push({ name: m.name, pin });
+  }
+  S.gen = out; render();
+}
+
+function adminBal(app, b, p){
+  const mem = S.members.filter(m => m.active !== false || b[m.id]);
+  app.append(h('div', { class:'card' }, h('h2', { text:'كل الأرصدة (للمشرف فقط)' }),
+    mem.map(m => { const v = b[m.id] || 0;
+      return h('div', { class:'row' }, h('span', { text:m.name }),
+        h('span', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero', text: v > 0 ? 'له ' + money(v) : v < 0 ? 'عليه ' + money(v) : 'مسوّى' })); }),
+    h('h2', { text:'خطة التسوية الكاملة', style:'margin-top:14px' }),
+    p.length ? p.map(x => h('div', { class:'row' },
+        h('span', { text: nameOf(x.from) + ' ← ' + nameOf(x.to) + ' : ' + money(x.cents) }),
+        h('button', { class:'btn sm sec', text:'سجّل الدفع', onclick: () => openPay(x) })))
+      : h('div', { class:'zero', text:'لا ديون قائمة' })));
+}
+function balView(app){
+  const { b, p } = derived();
+  const me = meId();
+  if(!me){ app.append(pickMe()); if(S.owner) adminBal(app, b, p); return; }
+  const v = b[me] || 0;
+  const mine = p.filter(x => x.from === me || x.to === me);
+  app.append(h('div', { class:'card' },
+    h('h2', { text:'وضعك يا ' + nameOf(me) }),
+    v === 0 ? h('div', { class:'zero', text:'أنت مسوّى مع الجميع' })
+            : h('div', { class: v > 0 ? 'pos' : 'neg', text: v > 0 ? 'لك ' + money(v) : 'عليك ' + money(v) }),
+    mine.map(x => h('div', { class:'row' },
+      h('span', { text: x.from === me ? 'تدفع ' + money(x.cents) + ' إلى ' + nameOf(x.to) : nameOf(x.to === me ? x.from : x.to) + ' يدفع لك ' + money(x.cents) }),
+      x.from === me ? h('button', { class:'btn sm', text:'سدّدت', onclick: () => openPay(x) }) : null)),
+    h('p', { class:'mute', text:'لا يظهر هنا إلا ما يخصك أنت؛ الديون تتقاصّ تلقائيًا، وأي استضافة تُسقط من استحقاقك بقدر حصة الحاضرين' })));
+  app.append(h('p', { class:'mute', text:'إن غيّرت جوالك أو مسحت بيانات المتصفح فافتح الرابط واختر اسمك وأدخل رقمك السري من جديد' }));
+  if(S.owner) adminBal(app, b, p);
+}
+
+/* ---------- log tab ---------- */
+let pendingDel = '';
+function logView(app){
+  const items = [].concat(
+    S.events.map(e => Object.assign({ kind:'e' }, e)),
+    S.payments.filter(p => S.owner || p.from === meId() || p.to === meId()).map(p => Object.assign({ kind:'p' }, p))
+  ).sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.ts||0) - (a.ts||0));
+  if(!items.length){ app.append(h('div', { class:'empty', text:'لا عمليات بعد؛ ابدأ بتسجيل أول عشاء' })); return; }
+  items.forEach(it => {
+    const key = it.kind + '/' + it.id;
+    const del = pendingDel === key
+      ? h('span', {}, h('button', { class:'btn sm danger', text:'تأكيد الحذف', onclick: async () => { pendingDel = ''; await store.doc((it.kind === 'e' ? 'events/' : 'payments/') + it.id).delete(); } }), ' ',
+          h('button', { class:'btn sm sec', text:'تراجع', onclick: () => { pendingDel = ''; render(); } }))
+      : h('button', { class:'btn sm sec', text:'حذف', onclick: () => { pendingDel = key; render(); } });
+    if(it.kind === 'p'){
+      app.append(h('div', { class:'card' },
+        h('div', { class:'mute', text: niceDate(it.date) }),
+        h('div', { text: nameOf(it.from) + ' دفع لـ ' + nameOf(it.to) + ' : ' + money(it.cents) }),
+        h('div', { class:'acts' }, del)));
+    }else{
+      const ids = Object.keys(it.shares || {}).filter(k => it.shares[k] > 0);
+      const guests = ids.reduce((s,k) => s + it.shares[k] - 1, 0), walk = it.walk || 0, grp = it.group || 0;
+      const totalSh = ids.reduce((s,k) => s + it.shares[k], 0) + walk + grp;
+      app.append(h('div', { class:'card' },
+        h('div', { class:'mute', text: niceDate(it.date) + (it.note ? ' • ' + it.note : '') }),
+        h('div', { text: 'عشاء ' + money(it.cents) + ' دفعه ' + nameOf(it.payer) }),
+        (it.extras || []).map(x => h('div', { text: '+ ' + (x.note || 'مدفوعات أخرى') + ' ' + money(x.cents) + ' دفعها ' + nameOf(x.payer) })),
+        h('div', { class:'mute', text: ids.length + ' حاضر' + (guests ? ' و' + guests + ' ضيف' : '') + (walk ? ' و' + walk + ' ضيف عابر دفع حصته' : '') + (grp ? ' و' + grp + ' ضيف على الجميع' : '') + ' • الحصة ' + money(Math.round(evTotal(it) / totalSh)) }),
+        h('div', { class:'mute', text: ids.map(k => nameOf(k) + (it.shares[k] > 1 ? ' (+' + (it.shares[k]-1) + ')' : '')).join(' ، ') }),
+        h('div', { class:'acts' }, h('button', { class:'btn sm sec', text:'تعديل', onclick: () => openDinner(it) }), del)));
+    }
+  });
+}
+
+/* ---------- members tab ---------- */
+function memView(app){
+  if(!S.owner){
+    const ap = h('input', { class:'in', type:'password', placeholder:'رمز المشرف' }), ae = h('div', { class:'err' });
+    app.append(h('div', { class:'card' }, h('h2', { text:'المشرف' }), ap, ae,
+      h('div', { class:'acts' }, h('button', { class:'btn sec', text:'دخول المشرف', onclick: () => {
+        if(ADMIN_PIN && ap.value === ADMIN_PIN){ S.owner = true; lsSet('adm', ADMIN_PIN); render(); } else ae.textContent = ADMIN_PIN ? 'الرمز غير صحيح' : 'لم يُضبط رمز المشرف في الملف';
+      } }))));
+  } else {
+    const txt = (S.gen || []).map(x => x.name + ' : ' + x.pin).join('\n');
+    app.append(h('div', { class:'card' }, h('h2', { text:'الأرقام السرية' }),
+      h('p', { class:'mute', text:'يُنشأ لكل عضو رقم من 4 أرقام يدخله مرة واحدة على كل جهاز جديد؛ تظهر الأرقام هنا مرة واحدة فقط فانسخها وأرسل لكل واحد رقمه على الخاص' }),
+      h('div', { class:'acts' }, h('button', { class:'btn', text:'إنشاء أرقام لمن ليس عنده رقم', onclick: () => genPins() })),
+      txt ? h('pre', { style:'white-space:pre-wrap;user-select:text;background:var(--chip);border-radius:10px;padding:10px;margin-top:10px', text: txt }) : null,
+      txt ? h('div', { class:'acts' }, h('button', { class:'btn sec', text:'نسخ', onclick: async () => { try{ await navigator.clipboard.writeText(txt); } catch(e){} } })) : null));
+  }
+  const inp = h('input', { class:'in', placeholder:'اسم جديد أو عدة أسماء بفاصلة' });
+  const err = h('div', { class:'err' });
+  app.append(h('div', { class:'card' }, h('h2', { text:'إضافة' }), inp, err,
+    h('div', { class:'acts' }, h('button', { class:'btn', text:'إضافة', onclick: async () => { await addNames(inp.value, err); inp.value = ''; } }))));
+  const act = S.members.filter(m => m.active !== false).sort(byRank), hid = S.members.filter(m => m.active === false);
+  app.append(h('div', { class:'card' }, h('h2', { text:'الأعضاء' }),
+    act.map(m => {
+      return h('div', { class:'row' }, h('span', { text:m.name }),
+        h('span', {},
+          S.owner ? h('button', { class:'btn sm sec', text:'رقم جديد', onclick: () => genPins([m.id]) }) : null, ' ',
+          S.owner && m.dev ? h('button', { class:'btn sm sec', text:'فكّ الربط', onclick: () => store.doc('members/' + m.id).update({ dev: '' }) }) : null, ' ',
+          h('button', { class:'btn sm sec', text:'إخفاء (خروج)', onclick: () => store.doc('members/' + m.id).update({ active:false }) }))); }),
+    h('p', { class:'mute', text:'الإخفاء يُبقي سجله محفوظًا ويزيله من قوائم الاختيار، وتبقى حساباته قائمة لصاحبه' })));
+  if(hid.length) app.append(h('div', { class:'card' }, h('h2', { text:'المخفيون' }),
+    hid.map(m => h('div', { class:'row' }, h('span', { text:m.name }),
+      h('button', { class:'btn sm sec', text:'إعادة', onclick: () => store.doc('members/' + m.id).update({ active:true }) })))));
+}
+
+/* ---------- sheets ---------- */
+function closeSheet(){ $('sheetHost').textContent = ''; }
+function sheet(title, ...body){
+  const ov = h('div', { class:'ov', onclick: e => { if(e.target === ov) closeSheet(); } },
+    h('div', { class:'sheet', role:'dialog', 'aria-label': title }, h('h2', { text:title }), ...body));
+  $('sheetHost').textContent = ''; $('sheetHost').append(ov);
+}
+function chipPicker(options, value, onPick){
+  const box = h('div', { class:'chips' });
+  const draw = () => { box.textContent = ''; options.forEach(m => box.append(h('button', { type:'button', class:'chip', 'aria-pressed': value === m.id, text:m.name, onclick: () => { value = m.id; onPick(value); draw(); } }))); };
+  draw(); return box;
+}
+
+function openDinner(ev){
+  const list = S.members.filter(m => m.active !== false || (ev && (ev.shares[m.id] > 0 || ev.payer === m.id))).sort(byRank);
+  const st = { payer: ev ? ev.payer : (meId() && list.find(m => m.id === meId()) ? meId() : ''), shares: Object.assign({}, ev ? ev.shares : {}), walk: ev ? (ev.walk || 0) : 0, group: ev ? (ev.group || 0) : 0, extras: ev && ev.extras ? ev.extras.map(x => ({ note: x.note || '', amt: String(x.cents / 100), payer: x.payer })) : [] };
+  const amt = h('input', { class:'in', inputmode:'decimal', placeholder:'0', value: ev ? String(ev.cents / 100) : '' });
+  const date = h('input', { class:'in', type:'date', value: ev ? ev.date : todayStr() });
+  const note = h('input', { class:'in', placeholder:'اختياري، مثل مندي أو شواء', value: ev ? (ev.note || '') : '' });
+  const err = h('div', { class:'err' }); const prev = h('div', { class:'prev' });
+  const attBox = h('div');
+  const num = v => toC(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.'));
+  const exBox = h('div');
+  const drawEx = () => {
+    exBox.textContent = '';
+    st.extras.forEach((x, i) => exBox.append(h('div', { class:'att', style:'flex-wrap:wrap' },
+      h('input', { class:'in', style:'flex:2;min-width:110px', placeholder:'حلا، بارد...', value:x.note, oninput: e => { x.note = e.target.value; } }),
+      h('input', { class:'in', style:'flex:1;min-width:80px', inputmode:'decimal', placeholder:'المبلغ', value:x.amt, oninput: e => { x.amt = e.target.value; upd(); } }),
+      h('select', { class:'in', style:'flex:2;min-width:110px', onchange: e => { x.payer = e.target.value; } },
+        h('option', { value:'', text:'من دفع؟' }), list.map(m => h('option', { value:m.id, text:m.name, selected: x.payer === m.id }))),
+      h('button', { type:'button', class:'btn sm sec', text:'حذف', onclick: () => { st.extras.splice(i, 1); drawEx(); upd(); } }))));
+  };
+  const grpSub = h('div', { class:'sub' }), grpN = h('b', { text:'0' });
+  const grpRow = h('div', { class:'att' },
+    h('div', { class:'nm' }, h('div', { text:'ضيف على الجميع' }), grpSub),
+    h('div', { class:'step' },
+      h('button', { type:'button', 'aria-label':'إنقاص', text:'−', onclick: () => { st.group = Math.max(0, st.group - 1); upd(); } }), grpN,
+      h('button', { type:'button', 'aria-label':'إضافة', text:'+', onclick: () => { st.group++; upd(); } })));
+  const walkSub = h('div', { class:'sub' }), walkN = h('b', { text:'0' });
+  const walkRow = h('div', { class:'att' },
+    h('div', { class:'nm' }, h('div', { text:'ضيف عابر يدفع حصته' }), walkSub),
+    h('div', { class:'step' },
+      h('button', { type:'button', 'aria-label':'إنقاص', text:'−', onclick: () => { st.walk = Math.max(0, st.walk - 1); upd(); } }), walkN,
+      h('button', { type:'button', 'aria-label':'إضافة', text:'+', onclick: () => { st.walk++; upd(); } })));
+  const drawAtt = () => {
+    attBox.textContent = '';
+    list.forEach(m => {
+      const n = st.shares[m.id] || 0;
+      const sub = n === 0 ? 'لم يحضر' : n === 1 ? 'حاضر' : 'حاضر + ' + (n - 1) + (n === 2 ? ' ضيف' : ' ضيوف');
+      attBox.append(h('div', { class:'att' + (n ? ' on' : '') },
+        h('div', { class:'nm', onclick: () => { st.shares[m.id] = n ? 0 : 1; drawAtt(); upd(); } }, h('div', { text:m.name }), h('div', { class:'sub', text:sub })),
+        h('div', { class:'step' },
+          h('button', { type:'button', 'aria-label':'إنقاص', text:'−', onclick: () => { st.shares[m.id] = Math.max(0, n - 1); drawAtt(); upd(); } }),
+          h('b', { text:String(n) }),
+          h('button', { type:'button', 'aria-label':'إضافة ضيف', text:'+', onclick: () => { st.shares[m.id] = n + 1; drawAtt(); upd(); } }))));
+    });
+  };
+  const upd = () => {
+    const total = Object.values(st.shares).reduce((s,v) => s + v, 0) + st.walk + st.group, c = num(amt.value) + st.extras.reduce((s,x) => s + Math.max(0, num(x.amt)), 0);
+    prev.textContent = total && c > 0 ? 'عدد الحصص ' + total + ' • الحصة تقريبًا ' + money(Math.round(c / total)) + (st.walk ? ' • يدفع كل ضيف عابر ' + money(Math.round(c / total)) : '') : 'عدد الحصص ' + total;
+    walkSub.textContent = st.walk ? 'يدفع حصته نقدًا أو بتحويل، ولا يترتب عليه شيء في الدفتر' : 'شخص من خارج الأعضاء يدفع حصته الآن';
+    walkN.textContent = String(st.walk);
+    const memCount = Object.values(st.shares).filter(v => v > 0).length;
+    grpN.textContent = String(st.group);
+    grpSub.textContent = st.group && c > 0 && memCount ? 'حصته ' + money(Math.round(c / total * st.group)) + ' تتوزع على ' + memCount + ' حاضر رئيسي (قرابة ' + money(Math.round(c / total * st.group / memCount)) + ' لكل واحد)' : 'ضيف حصته تتوزع على الحاضرين الرئيسيين فقط، لا على ضيوفهم';
+  };
+  amt.addEventListener('input', upd);
+  const payerBox = chipPicker(list, st.payer, v => { st.payer = v; });
+  const save = async () => {
+    const c = num(amt.value);
+    const total = Object.values(st.shares).reduce((s,v) => s + v, 0);
+    if(!(c > 0)) { err.textContent = 'اكتب مبلغ العشاء'; return; }
+    const extras = st.extras.map(x => ({ note: x.note.trim(), cents: num(x.amt), payer: x.payer })).filter(x => x.cents > 0);
+    if(extras.some(x => !x.payer)){ err.textContent = 'اختر من دفع كل مبلغ إضافي'; return; }
+    if(!st.payer){ err.textContent = 'اختر من دفع'; return; }
+    if(!total){ err.textContent = 'حدّد من حضر'; return; }
+    const shares = {}; for(const k in st.shares) if(st.shares[k] > 0) shares[k] = st.shares[k];
+    await store.doc('events/' + (ev ? ev.id : uid())).set({ cents:c, payer:st.payer, shares, walk: st.walk, group: st.group, extras, date: date.value || todayStr(), note: note.value.trim(), ts: ev ? (ev.ts || Date.now()) : Date.now() });
+    closeSheet();
+  };
+  drawAtt(); drawEx(); upd();
+  sheet(ev ? 'تعديل العشاء' : 'عشاء جديد',
+    h('label', { class:'l', text:'مبلغ العشاء (ر.س)' }), amt,
+    h('label', { class:'l', text:'من دفع؟' }), payerBox,
+    h('label', { class:'l', text:'مدفوعات أخرى لنفس العشاء (حلا، بارد...)، اختياري' }), exBox,
+    h('button', { type:'button', class:'btn sm sec', text:'+ مدفوع آخر', onclick: () => { st.extras.push({ note:'', amt:'', payer:'' }); drawEx(); upd(); } }),
+    h('label', { class:'l', text:'من حضر؟ اضغط الاسم، وزد + لكل ضيف جاء معه ويتحمله هو' }), attBox, grpRow, walkRow, prev,
+    h('label', { class:'l', text:'التاريخ' }), date,
+    h('label', { class:'l', text:'ملاحظة' }), note, err,
+    h('div', { class:'acts' }, h('button', { class:'btn', text:'حفظ', onclick: save }), h('button', { class:'btn sec', text:'إلغاء', onclick: closeSheet })));
+}
+
+function openPay(pre){
+  const list = S.members.filter(m => m.active !== false || m.id === meId() || (pre && (pre.from === m.id || pre.to === m.id))).sort(byRank);
+  const st = { from: pre ? pre.from : (meId() || ''), to: pre ? pre.to : '' };
+  const amt = h('input', { class:'in', inputmode:'decimal', placeholder:'0', value: pre ? String(pre.cents / 100) : '' });
+  const err = h('div', { class:'err' });
+  const save = async () => {
+    const c = toC(amt.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.'));
+    if(!st.from || !st.to){ err.textContent = 'اختر من دفع ومن استلم'; return; }
+    if(st.from === st.to){ err.textContent = 'الدافع والمستلم شخص واحد'; return; }
+    if(!(c > 0)){ err.textContent = 'اكتب المبلغ'; return; }
+    await store.doc('payments/' + uid()).set({ from:st.from, to:st.to, cents:c, date: todayStr(), ts: Date.now() });
+    closeSheet();
+  };
+  sheet('تسجيل دفعة',
+    h('p', { class:'mute', text:'سجّلها بعد التحويل مباشرة ليظهر رصيدك محدثًا للجميع، ويصح دفع جزء من المبلغ فقط' }),
+    h('label', { class:'l', text:'من دفع؟' }), chipPicker(list, st.from, v => { st.from = v; }),
+    h('label', { class:'l', text:'لمن؟' }), chipPicker(list, st.to, v => { st.to = v; }),
+    h('label', { class:'l', text:'المبلغ (ر.س)' }), amt, err,
+    h('div', { class:'acts' }, h('button', { class:'btn', text:'تسجيل', onclick: save }), h('button', { class:'btn sec', text:'إلغاء', onclick: closeSheet })));
+}
+
+init();
+</script>
+</body>
+</html>
