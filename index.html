@@ -335,6 +335,39 @@ async function genPins(ids){
   S.gen = out; render();
 }
 
+function payInfo(id){
+  const m = S.members.find(x => x.id === id);
+  const box = h('div', { class:'mute', style:'padding:2px 0 10px' });
+  if(!m || (!m.iban && !m.stcpay)){ box.textContent = 'لم يضف حسابه بعد'; return box; }
+  const parts = [];
+  if(m.stcpay) parts.push('يقبل stc pay');
+  box.append(parts.join(' • '));
+  if(m.iban){
+    if(parts.length) box.append(' • ');
+    box.append('آيبان: ', h('span', { dir:'ltr', style:'user-select:all', text:m.iban }), ' ',
+      h('button', { class:'btn sm sec', text:'نسخ', onclick: async () => { try{ await navigator.clipboard.writeText(m.iban); }catch(e){} } }));
+  }
+  return box;
+}
+function openAccount(id){
+  const m = S.members.find(x => x.id === id);
+  if(!m) return;
+  const st = { stc: !!m.stcpay };
+  const iban = h('input', { class:'in', dir:'ltr', placeholder:'SA0000000000000000000000', value: m.iban || '' });
+  const err = h('div', { class:'err' });
+  const tog = h('button', { type:'button', class:'chip', 'aria-pressed': String(st.stc), text:'عندي stc pay', onclick: () => { st.stc = !st.stc; tog.setAttribute('aria-pressed', String(st.stc)); } });
+  const save = async () => {
+    const v = iban.value.replace(/\s+/g, '').toUpperCase();
+    if(v && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v)){ err.textContent = 'الآيبان غير صحيح، يبدأ بـ SA ثم أرقام'; return; }
+    await store.doc('members/' + id).update({ iban: v, stcpay: st.stc });
+    closeSheet();
+  };
+  sheet('الحساب البنكي: ' + m.name,
+    h('p', { class:'mute', text:'يظهر هذا الحساب لمن عليه أن يحوّل لك فقط' }),
+    h('label', { class:'l', text:'الآيبان (اختياري)' }), iban,
+    h('label', { class:'l', text:'stc pay' }), h('div', { class:'chips' }, tog), err,
+    h('div', { class:'acts' }, h('button', { class:'btn', text:'حفظ', onclick: save }), h('button', { class:'btn sec', text:'إلغاء', onclick: closeSheet })));
+}
 function adminBal(app, b, p){
   const mem = S.members.filter(m => m.active !== false || b[m.id]);
   app.append(h('div', { class:'card' }, h('h2', { text:'كل الأرصدة (للمشرف فقط)' }),
@@ -342,9 +375,9 @@ function adminBal(app, b, p){
       return h('div', { class:'row' }, h('span', { text:m.name }),
         h('span', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero', text: v > 0 ? 'له ' + money(v) : v < 0 ? 'عليه ' + money(v) : 'مسوّى' })); }),
     h('h2', { text:'خطة التسوية الكاملة', style:'margin-top:14px' }),
-    p.length ? p.map(x => h('div', { class:'row' },
+    p.length ? p.flatMap(x => [h('div', { class:'row' },
         h('span', { text: nameOf(x.from) + ' ← ' + nameOf(x.to) + ' : ' + money(x.cents) }),
-        h('button', { class:'btn sm sec', text:'سجّل الدفع', onclick: () => openPay(x) })))
+        h('button', { class:'btn sm sec', text:'سجّل الدفع', onclick: () => openPay(x) })), payInfo(x.to)])
       : h('div', { class:'zero', text:'لا ديون قائمة' })));
 }
 function balView(app){
@@ -357,9 +390,10 @@ function balView(app){
     h('h2', { text:'وضعك يا ' + nameOf(me) }),
     v === 0 ? h('div', { class:'zero', text:'أنت مسوّى مع الجميع' })
             : h('div', { class: v > 0 ? 'pos' : 'neg', text: v > 0 ? 'لك ' + money(v) : 'عليك ' + money(v) }),
-    mine.map(x => h('div', { class:'row' },
+    mine.flatMap(x => [h('div', { class:'row' },
       h('span', { text: x.from === me ? 'تدفع ' + money(x.cents) + ' إلى ' + nameOf(x.to) : nameOf(x.to === me ? x.from : x.to) + ' يدفع لك ' + money(x.cents) }),
-      x.from === me ? h('button', { class:'btn sm', text:'سدّدت', onclick: () => openPay(x) }) : null)),
+      x.from === me ? h('button', { class:'btn sm', text:'سدّدت', onclick: () => openPay(x) }) : null), x.from === me ? payInfo(x.to) : null]),
+    h('div', { class:'acts' }, h('button', { class:'btn sm sec', text:'حسابي البنكي', onclick: () => openAccount(me) })),
     h('p', { class:'mute', text:'لا يظهر هنا إلا ما يخصك أنت؛ الديون تتقاصّ تلقائيًا، وأي استضافة تُسقط من استحقاقك بقدر حصة الحاضرين' })));
   app.append(h('p', { class:'mute', text:'إن غيّرت جوالك أو مسحت بيانات المتصفح فافتح الرابط واختر اسمك وأدخل رقمك السري من جديد' }));
   if(S.owner) adminBal(app, b, p);
@@ -424,6 +458,7 @@ function memView(app){
     act.map(m => {
       return h('div', { class:'row' }, h('span', { text:m.name }),
         h('span', {},
+          S.owner ? h('button', { class:'btn sm sec', text:'الحساب', onclick: () => openAccount(m.id) }) : null, ' ',
           S.owner ? h('button', { class:'btn sm sec', text:'رقم جديد', onclick: () => genPins([m.id]) }) : null, ' ',
           S.owner && m.dev ? h('button', { class:'btn sm sec', text:'فكّ الربط', onclick: () => store.doc('members/' + m.id).update({ dev: '' }) }) : null, ' ',
           h('button', { class:'btn sm sec', text:'إخفاء (خروج)', onclick: () => store.doc('members/' + m.id).update({ active:false }) }))); }),
