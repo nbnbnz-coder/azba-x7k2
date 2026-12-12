@@ -64,6 +64,7 @@ label.l{display:block;margin:12px 0 6px;font-weight:500}
 .prev{background:var(--chip);border-radius:10px;padding:9px 12px;margin-top:12px;font-size:14px}
 .acts{display:flex;gap:10px;margin-top:14px}.acts .btn{flex:1}
 </style>
+<style>.foot{text-align:center;margin:24px 0 8px}.foot a{color:var(--mute);font-size:13px;text-decoration:underline;cursor:pointer}.amt{font-size:34px;font-weight:700;margin:4px 0}</style>
 <div id="sheetHost"></div>
 
 <script>
@@ -249,8 +250,9 @@ function derived(){
 /* ---------- main render ---------- */
 function render(){
   S.sc = attendanceScores();
+  if(S.tab === 'mem' && !S.owner) S.tab = 'bal';
   const tabs = $('tabs'); tabs.textContent = '';
-  [['bal','الرصيد'],['log','السجل'],['mem','الأعضاء']].forEach(([k,t]) =>
+  [['bal','الرصيد'],['log','السجل']].concat(S.owner ? [['mem','الأعضاء']] : []).forEach(([k,t]) =>
     tabs.append(h('button', { class:'tab', role:'tab', 'aria-selected': S.tab === k, text: t, onclick: () => { S.tab = k; render(); } })));
   const fab = $('fab'); fab.textContent = '';
   if(S.members.length){
@@ -264,6 +266,15 @@ function render(){
   if(!S.loaded.members){ app.append(h('div', { class:'empty', text:'جارٍ التحميل' })); return; }
   if(!S.members.length){ app.append(welcome()); return; }
   if(S.tab === 'bal') balView(app); else if(S.tab === 'log') logView(app); else memView(app);
+  if(!S.owner) app.append(h('div', { class:'foot' }, h('a', { text:'دخول المشرف', onclick: openAdmin })));
+}
+function openAdmin(){
+  const ap = h('input', { class:'in', type:'password', placeholder:'رمز المشرف' }), ae = h('div', { class:'err' });
+  sheet('دخول المشرف', ap, ae, h('div', { class:'acts' },
+    h('button', { class:'btn', text:'دخول', onclick: () => {
+      if(ADMIN_PIN && ap.value === ADMIN_PIN){ S.owner = true; lsSet('adm', ADMIN_PIN); closeSheet(); render(); }
+      else ae.textContent = ADMIN_PIN ? 'الرمز غير صحيح' : 'لم يُضبط رمز المشرف في الملف';
+    } }), h('button', { class:'btn sec', text:'إلغاء', onclick: closeSheet })));
 }
 
 function welcome(){
@@ -387,15 +398,15 @@ function balView(app){
   const v = b[me] || 0;
   const mine = p.filter(x => x.from === me || x.to === me);
   app.append(h('div', { class:'card' },
-    h('h2', { text:'وضعك يا ' + nameOf(me) }),
-    v === 0 ? h('div', { class:'zero', text:'أنت مسوّى مع الجميع' })
-            : h('div', { class: v > 0 ? 'pos' : 'neg', text: v > 0 ? 'لك ' + money(v) : 'عليك ' + money(v) }),
+    h('div', { class:'mute', text:'وضعك يا ' + nameOf(me) }),
+    h('div', { class:'amt ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'), text: v === 0 ? 'مسوّى' : (v > 0 ? 'لك ' : 'عليك ') + money(v) })));
+  if(mine.length) app.append(h('div', { class:'card' },
+    h('h2', { text:'المطلوب' }),
     mine.flatMap(x => [h('div', { class:'row' },
       h('span', { text: x.from === me ? 'تدفع ' + money(x.cents) + ' إلى ' + nameOf(x.to) : nameOf(x.to === me ? x.from : x.to) + ' يدفع لك ' + money(x.cents) }),
-      x.from === me ? h('button', { class:'btn sm', text:'سدّدت', onclick: () => openPay(x) }) : null), x.from === me ? payInfo(x.to) : null]),
-    h('div', { class:'acts' }, h('button', { class:'btn sm sec', text:'حسابي البنكي', onclick: () => openAccount(me) })),
-    h('p', { class:'mute', text:'لا يظهر هنا إلا ما يخصك أنت؛ الديون تتقاصّ تلقائيًا، وأي استضافة تُسقط من استحقاقك بقدر حصة الحاضرين' })));
-  app.append(h('p', { class:'mute', text:'إن غيّرت جوالك أو مسحت بيانات المتصفح فافتح الرابط واختر اسمك وأدخل رقمك السري من جديد' }));
+      x.from === me ? h('button', { class:'btn sm', text:'سدّدت', onclick: () => openPay(x) }) : null), x.from === me ? payInfo(x.to) : null])));
+  app.append(h('div', { class:'acts' }, h('button', { class:'btn sm sec', text:'حسابي البنكي', onclick: () => openAccount(me) })));
+  app.append(h('p', { class:'mute', style:'text-align:center', text:'الديون تتقاصّ تلقائيًا؛ ولا يظهر هنا إلا ما يخصك أنت' }));
   if(S.owner) adminBal(app, b, p);
 }
 
